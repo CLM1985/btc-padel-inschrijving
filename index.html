@@ -172,6 +172,7 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
           <div class="reeksen" id="reeksen"></div>
         </fieldset>
         <div class="keuze" id="keuze" hidden aria-live="polite"></div>
+        <p class="notice" id="capInfo" hidden aria-live="polite"></p>
       </section>
 
       <section class="step">
@@ -437,7 +438,7 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
       inp.addEventListener("change", ()=>{ gekozenCat = inp.value; toonReeksen(); });
       box.appendChild(el("label",{class:"chip"}, inp, el("span",{text:(CAT_NAAM[r.categorie]||r.categorie) + (multiComp ? " · " + r.competitie.replace(/^Padel /,"") : "")})));
     });
-    $("reeksen").textContent = ""; $("fsReeks").hidden = true; $("keuze").hidden = true;
+    $("reeksen").textContent = ""; $("fsReeks").hidden = true; $("keuze").hidden = true; $("capInfo").hidden = true;
     $("fsSpeelt").hidden = p.spelers_min == null; $("speeltJa").checked = true;
     $("stapRoute").hidden = !p.individueel;
     if(!p.individueel) $("routePloeg").checked = true;
@@ -465,6 +466,29 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
       k.append(". Controleer of je ploeg dan beschikbaar is.");
     } else k.append(". Het speelmoment wordt later bevestigd.");
     k.hidden = false;
+    toonCapaciteit(r);
+  }
+
+  /* ---------- Terreincapaciteit (4 terreinen; reglement art. 4.1 en 2.3) ---------- */
+  // Enkel aantallen: ingeschreven BTC-ploegen per standaard speelmoment (inschrijving_config.bezetting).
+  const dagVan = du => (du || "").split(" ")[0];
+  function toonCapaciteit(r){
+    const box = $("capInfo"); box.hidden = true; box.removeAttribute("data-kind");
+    if(!periode || !periode.cap_speelmoment || !r.dag_uur) return;
+    const per = {}; (periode.bezetting||[]).forEach(b => per[b.dag_uur] = b.ploegen);
+    const moment = per[r.dag_uur] || 0;
+    const dag = Object.keys(per).filter(k => dagVan(k)===dagVan(r.dag_uur)).reduce((t,k) => t + per[k], 0);
+    const capM = periode.cap_speelmoment, capD = periode.cap_dag;
+    if(moment >= capM || (capD && dag >= capD)){
+      box.setAttribute("data-kind","err");
+      box.textContent = "De terreincapaciteit is bereikt: er zijn al " + moment + " ploegen van BTC ingeschreven op " + r.dag_uur + " (grens " + capM + ")" +
+        (capD && dag >= capD ? " en " + dag + " op " + dagVan(r.dag_uur).toLowerCase() + " (grens " + capD + ")" : "") +
+        ". Contacteer de padelcommissie voor je deze ploeg inschrijft.";
+      box.hidden = false;
+    } else if(moment >= capM/2){
+      box.textContent = "Er zijn al " + moment + " ploegen van BTC ingeschreven op " + r.dag_uur + ". Thuiswedstrijden worden dan in shiften gespeeld: vroeger of later dan het standaarduur, binnen het toegelaten venster.";
+      box.hidden = false;
+    }
   }
 
   /* ---------- Speelgerechtigdheid ---------- */
