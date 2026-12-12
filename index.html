@@ -523,14 +523,24 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
     kapiteinVeld = ledenVeld("kapitein","Jouw naam (kapitein)",true,false);
     $("kapiteinVeld").appendChild(kapiteinVeld.el);
     const box = $("team"); box.textContent = ""; team.length = 0;
-    for(let i=1;i<=grenzen().velden;i++){ const v = ledenVeld("tg"+i,"Speler " + i, false, true); team.push(v); box.appendChild(v.el); }
+    for(let i=1;i<=grenzen().velden;i++){ const v = ledenVeld("tg"+i,"Speler " + i, false, true); v.onKies = toonOptioneel; v.input.addEventListener("input", toonOptioneel); team.push(v); box.appendChild(v.el); }
     pasVeldenAan();
   }
   // labels, verplichte velden en zichtbaarheid volgens "speel je zelf mee"
+  // Optionele velden verschijnen één voor één: pas als alle vorige spelers ingevuld zijn (gekozen of manueel).
+  function toonOptioneel(){
+    const g = grenzen(); let vrij = true;
+    team.forEach((v,i) => {
+      const gevuld = v.modus==="lid" || (v.modus==="manueel" && v.input.value.trim()!=="");
+      v.el.hidden = i >= g.teamMax || (i >= g.teamMin && !vrij && !gevuld);
+      if(!gevuld) vrij = false;
+    });
+  }
   function pasVeldenAan(){
     const g = grenzen(), mee = speeltMee();
     if(kapiteinVeld) kapiteinVeld.blokkeer = mee && periode && periode.spelers_min != null;
-    team.forEach((v,i) => { v.zetLabel("Speler " + (i + (mee ? 2 : 1)), i < g.teamMin); v.el.hidden = i >= g.teamMax; });
+    team.forEach((v,i) => v.zetLabel("Speler " + (i + (mee ? 2 : 1)), i < g.teamMin));
+    toonOptioneel();
     $("teamHint").textContent = mee
       ? "Minstens " + g.min + " spelers: jij en " + g.teamMin + " teamgenoten. Maximaal " + g.max + "."
       : "Minstens " + g.min + " spelers naast jou als kapitein. Maximaal " + g.max + ".";
