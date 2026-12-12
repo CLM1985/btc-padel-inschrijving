@@ -54,6 +54,20 @@ fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:col
 legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{position:relative}
+.routes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.routes{grid-template-columns:1fr}}
+.route{position:relative;display:block;cursor:pointer}
+.route input{position:absolute;opacity:0;pointer-events:none}
+.route span{display:flex;flex-direction:column;gap:4px;height:100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.route span b{font:700 17px/1.1 var(--display);text-transform:uppercase}
+.route span small{font-size:13px;color:var(--muted);line-height:1.4}
+.route input:checked+span{border-color:var(--court);box-shadow:0 0 0 2px var(--court)}
+.route input:focus-visible+span{outline:3px solid var(--court);outline-offset:2px}
+.indreeks{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.indreeks input{accent-color:var(--court);width:18px;height:18px;margin:0;flex:none}
+.indreeks small{display:block;color:var(--muted);font-size:13px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}
+.check input{accent-color:var(--court);width:18px;height:18px;margin:2px 0 0;flex:none}
 .chip input,.reeks input{position:absolute;opacity:0;pointer-events:none}
 .chip span{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600;font-size:14px;background:var(--bg)}
 .chip input:checked+span{background:var(--court);border-color:var(--court);color:var(--surface)}
@@ -133,6 +147,14 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
     <p class="err" id="betaalTerugFout" hidden></p>
   </div>
 
+  <section class="step" id="stapRoute" hidden style="margin-bottom:16px">
+    <h2>Hoe schrijf je in?</h2>
+    <div class="routes" role="radiogroup" aria-label="Hoe schrijf je in?">
+      <label class="route"><input type="radio" name="route" id="routePloeg" value="ploeg" checked><span><b>Met een ploeg</b><small id="routePloegTekst">Je bent kapitein en schrijft je ploeg in.</small></span></label>
+      <label class="route"><input type="radio" name="route" id="routeInd" value="individueel"><span><b>Individueel</b><small>Je hebt (nog) geen ploeg. Schrijf je in met je klassement. De commissie zoekt een plaats voor je in een ploeg.</small></span></label>
+    </div>
+  </section>
+
   <form id="form" novalidate hidden autocomplete="off">
     <div class="wrap" style="gap:16px">
       <div id="periodeInfo" class="notice" hidden></div>
@@ -155,6 +177,13 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
       <section class="step">
         <h2><span class="n">2</span>Kapitein</h2>
         <div id="kapiteinVeld"></div>
+        <fieldset id="fsSpeelt" hidden>
+          <legend>Speel je zelf mee in deze ploeg?</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="speelt" id="speeltJa" value="ja" checked><span>Ja, ik speel mee</span></label>
+            <label class="chip"><input type="radio" name="speelt" id="speeltNee" value="nee"><span>Nee, enkel kapitein</span></label>
+          </div>
+        </fieldset>
         <div class="grid2">
           <div class="f"><label for="email">E-mailadres</label><input type="email" id="email" autocomplete="email" maxlength="120" required></div>
           <div class="f"><label for="gsm">Gsm <span class="opt">(optioneel)</span></label><input type="tel" id="gsm" autocomplete="tel" maxlength="30"></div>
@@ -169,8 +198,8 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
       </section>
 
       <section class="step">
-        <h2><span class="n">3</span>Teamgenoten</h2>
-        <p class="hint" id="teamHint">Zoek elke speler in de ledenlijst. Je kan enkel spelers kiezen die volgens het reglement speelgerechtigd zijn in de gekozen reeks (klassement en categorie). Staat iemand er niet in, kies dan "manueel invullen". Minstens 5 teamgenoten naast jezelf, maximaal 7.</p>
+        <h2><span class="n">3</span>Spelers</h2>
+        <p class="hint"><span id="teamHint"></span> Zoek elke speler in de ledenlijst. Je kan enkel spelers kiezen die volgens het reglement speelgerechtigd zijn in de gekozen reeks (klassement en categorie). Staat iemand er niet in, kies dan "manueel invullen".</p>
         <div class="team" id="team"></div>
         <div class="notice" id="rotatieInfo" hidden aria-live="polite"></div>
         <div class="f"><label for="opmerking">Opmerking <span class="opt">(optioneel)</span></label><textarea id="opmerking" maxlength="500" placeholder="Bv. ploeg van vorig seizoen, nieuwe leden in de ploeg"></textarea></div>
@@ -184,6 +213,43 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
       </div>
     </div>
   </form>
+
+  <form id="formInd" novalidate hidden autocomplete="off">
+    <div class="wrap" style="gap:16px">
+      <section class="step">
+        <h2><span class="n">1</span>Jouw naam</h2>
+        <div id="indNaamVeld"></div>
+        <p class="hint">Zoek je naam in de ledenlijst. Individueel inschrijven kan enkel voor leden.</p>
+      </section>
+      <section class="step">
+        <h2><span class="n">2</span>In welke reeksen wil je spelen?</h2>
+        <p class="hint">Enkel de reeksen waarin je speelgerechtigd bent. Kies er één of meer.</p>
+        <div id="indReeksen" style="display:flex;flex-direction:column;gap:8px"><p class="hint">Kies eerst je naam.</p></div>
+      </section>
+      <section class="step">
+        <h2><span class="n">3</span>Contact</h2>
+        <div class="grid2">
+          <div class="f"><label for="indEmail">E-mailadres</label><input type="email" id="indEmail" autocomplete="email" maxlength="120" required></div>
+          <div class="f"><label for="indGsm">Gsm <span class="opt">(optioneel)</span></label><input type="tel" id="indGsm" autocomplete="tel" maxlength="30"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="indToestemming">Mijn e-mail en gsm mogen gedeeld worden met de kapitein van de ploeg waarin ik geplaatst word.</label>
+        <div class="f"><label for="indOpmerking">Opmerking <span class="opt">(optioneel)</span></label><textarea id="indOpmerking" maxlength="500" placeholder="Bv. graag in dezelfde ploeg als …"></textarea></div>
+        <div class="hp" aria-hidden="true"><label>Website<input type="text" id="indWebsite" tabindex="-1" autocomplete="off"></label></div>
+      </section>
+      <p class="notice"><b>Geen garantie op een plaats.</b> De padelcommissie doet het maximale om iedereen een kans in de interclub te geven. Individueel inschrijven is gratis. Wie in een ploeg speelt, moet lid zijn in het nieuwe lidjaar.</p>
+      <div class="actions">
+        <p class="err" id="indFout" role="alert" hidden></p>
+        <button type="submit" class="primary" id="indVerzend">Individueel inschrijven</button>
+      </div>
+    </div>
+  </form>
+
+  <section class="step done" id="klaarInd" hidden aria-live="polite">
+    <h2><span class="n">✓</span>Inschrijving ontvangen</h2>
+    <div class="ref"><code id="indRef"></code></div>
+    <dl class="sum" id="indSamenvatting"></dl>
+    <p class="hint">Bewaar deze referentie. De padelcommissie contacteert je zodra je in een ploeg geplaatst bent. In de clubapp zie je je inschrijving bij Mijn ploegen.</p>
+  </section>
 
   <section class="step done" id="klaar" hidden aria-live="polite">
     <h2><span class="n">✓</span>Inschrijving ontvangen</h2>
@@ -220,7 +286,14 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
   "use strict";
   const SUPABASE_URL = "https://povgjkvmzfrhhaxfanwn.supabase.co";
   const SUPABASE_KEY = "sb_publishable_LfcbY6X1DgOBFW1rH3Umnw__RdObpur"; // publieke sleutel: enkel toegang tot de inschrijvingsfuncties
-  const MIN_TEAM = 5, MAX_TEAM = 7;
+  // Aantal spelers per ploeg volgens de periode (spelers_min/spelers_max; leeg = oude regel 6–8, kapitein speelt altijd mee).
+  const speeltMee = () => !periode || periode.spelers_min == null || !$("speeltNee").checked;
+  function grenzen(){
+    const min = periode && periode.spelers_min != null ? periode.spelers_min : 6;
+    const max = periode && periode.spelers_max != null ? periode.spelers_max : 8;
+    const k = speeltMee() ? 1 : 0;
+    return {min:min, max:max, teamMin:min - k, teamMax:max - k, velden:max};
+  }
   const SIM = new URLSearchParams(location.search).has("simulatie");
   const BETAAL_INFO = "Je betaalt met Bancontact via Mollie. Op de betaalpagina staat Brusselse Tennisclub: dat is BTC Wemmel.";
   const TERUG_REF = new URLSearchParams(location.search).get("betaling");   // terugkeer van Mollie
@@ -282,6 +355,7 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
     }
     st.markeer = (ok, reden, kl) => { st.ongeldig = ok ? null : (reden || "niet speelgerechtigd"); if(kl) st.klassement = kl; toonStatus(); };
     function zet(modus, naam, sid, kl){
+      setTimeout(() => st.onKies && st.onKies(), 0);
       st.modus = modus; st.naam = naam; st.speler_id = sid; st.klassement = kl || null; st.ongeldig = null;
       inp.value = naam; inp.removeAttribute("aria-invalid");
       if(modus==="lid"){ inp.readOnly = true; wis.hidden = false; toonStatus(); }
@@ -314,7 +388,7 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
       clearTimeout(timer); if(ctrl) ctrl.abort();
       const q = inp.value.trim();
       if(q.replace(/\s/g,"").length < 3){ sluit(); return; }
-      if(!huidigeReeks()){
+      if(!huidigeReeks() && !st.zonderReeks){
         lijst.textContent = ""; items = [];
         lijst.appendChild(el("li",{class:"info",text:"Kies eerst een reeks bovenaan. Dan zie je meteen wie speelgerechtigd is."}));
         lijst.hidden = false; inp.setAttribute("aria-expanded","true"); return;
@@ -339,6 +413,7 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
     inp.addEventListener("blur", () => setTimeout(sluit, 120));
     wis.addEventListener("click", () => { zet("zoek","",null); inp.focus(); });
     st.el = wrap; st.input = inp; st.reset = () => zet("zoek","",null);
+    st.zetLabel = (t, verpl) => { lab.textContent = t + " "; if(!verpl) lab.appendChild(el("span",{class:"opt",text:"(optioneel)"})); };
     return st;
   }
 
@@ -363,6 +438,10 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
       box.appendChild(el("label",{class:"chip"}, inp, el("span",{text:(CAT_NAAM[r.categorie]||r.categorie) + (multiComp ? " · " + r.competitie.replace(/^Padel /,"") : "")})));
     });
     $("reeksen").textContent = ""; $("fsReeks").hidden = true; $("keuze").hidden = true;
+    $("fsSpeelt").hidden = p.spelers_min == null; $("speeltJa").checked = true;
+    $("stapRoute").hidden = !p.individueel;
+    if(!p.individueel) $("routePloeg").checked = true;
+    bouwVelden(); bouwIndividueel(); toonRoute();
   }
   function toonReeksen(){
     const box = $("reeksen"); box.textContent = ""; $("keuze").hidden = true;
@@ -389,7 +468,7 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
   }
 
   /* ---------- Speelgerechtigdheid ---------- */
-  const alleVelden = () => [kapiteinVeld, ...team].filter(Boolean);
+  const alleVelden = () => [speeltMee() ? kapiteinVeld : null, ...team.slice(0, grenzen().teamMax)].filter(Boolean);
   async function herControle(){
     const reeks = huidigeReeks(); if(!reeks) return;
     await Promise.all(alleVelden().filter(v => v.modus==="lid").map(async v => {
@@ -420,8 +499,84 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
     kapiteinVeld = ledenVeld("kapitein","Jouw naam (kapitein)",true,false);
     $("kapiteinVeld").appendChild(kapiteinVeld.el);
     const box = $("team"); box.textContent = ""; team.length = 0;
-    for(let i=1;i<=MAX_TEAM;i++){ const v = ledenVeld("tg"+i,"Teamgenoot " + i, i<=MIN_TEAM, true); team.push(v); box.appendChild(v.el); }
+    for(let i=1;i<=grenzen().velden;i++){ const v = ledenVeld("tg"+i,"Speler " + i, false, true); team.push(v); box.appendChild(v.el); }
+    pasVeldenAan();
   }
+  // labels, verplichte velden en zichtbaarheid volgens "speel je zelf mee"
+  function pasVeldenAan(){
+    const g = grenzen(), mee = speeltMee();
+    if(kapiteinVeld) kapiteinVeld.blokkeer = mee && periode && periode.spelers_min != null;
+    team.forEach((v,i) => { v.zetLabel("Speler " + (i + (mee ? 2 : 1)), i < g.teamMin); v.el.hidden = i >= g.teamMax; });
+    $("teamHint").textContent = mee
+      ? "Minstens " + g.min + " spelers: jij en " + g.teamMin + " teamgenoten. Maximaal " + g.max + "."
+      : "Minstens " + g.min + " spelers naast jou als kapitein. Maximaal " + g.max + ".";
+    $("routePloegTekst").textContent = periode && periode.spelers_min != null
+      ? "Je bent kapitein en schrijft je ploeg in met minstens " + g.min + " spelers. Speel je zelf mee, dan tel jij mee als speler."
+      : "Je bent kapitein en schrijft je ploeg in.";
+    rotatieCheck();
+  }
+  ["speeltJa","speeltNee"].forEach(id => $(id).addEventListener("change", pasVeldenAan));
+
+  /* ---------- Individueel inschrijven (beslissing padelcommissie 12/12/2026) ---------- */
+  let indVeld = null;
+  function toonRoute(){
+    const ind = !!(periode && periode.individueel && $("routeInd").checked);
+    $("form").hidden = ind; $("formInd").hidden = !ind; $("klaar").hidden = true; $("klaarInd").hidden = true;
+  }
+  ["routePloeg","routeInd"].forEach(id => $(id).addEventListener("change", toonRoute));
+  function bouwIndividueel(){
+    $("indNaamVeld").textContent = "";
+    indVeld = ledenVeld("indNaam","Jouw naam",true,false);
+    indVeld.zonderReeks = true;   // individueel: zoeken zonder gekozen reeks
+    indVeld.onKies = laadIndReeksen;
+    $("indNaamVeld").appendChild(indVeld.el);
+    const box = $("indReeksen"); box.textContent = ""; box.appendChild(el("p",{class:"hint",text:"Kies eerst je naam."}));
+  }
+  let indVraag = 0;
+  async function laadIndReeksen(){
+    const box = $("indReeksen");
+    if(!indVeld || indVeld.modus!=="lid"){ box.textContent = ""; box.appendChild(el("p",{class:"hint",text:indVeld && indVeld.modus==="manueel" ? "Individueel inschrijven kan enkel als je in de ledenlijst staat. Contacteer de padelcommissie." : "Kies eerst je naam."})); return; }
+    const nr = ++indVraag; box.textContent = ""; box.appendChild(el("p",{class:"hint",text:"Reeksen laden…"}));
+    try{
+      const res = await rpc("inschrijving_reeksen_speler", {p_periode_id: periode.id, p_speler_id: indVeld.speler_id});
+      if(nr !== indVraag) return;
+      box.textContent = "";
+      const ok = (res||[]).filter(r => r.ok);
+      if(!ok.length){ box.appendChild(el("p",{class:"notice",text:"Je bent in geen enkele reeks speelgerechtigd (geen padelklassement bekend). Contacteer de padelcommissie."})); return; }
+      ok.forEach((r,i) => box.appendChild(el("label",{class:"indreeks"},
+        el("input",{type:"checkbox",name:"indReeks",value:r.reeks,id:"ir"+i}),
+        el("span",{}, el("b",{text:(CAT_NAAM[r.categorie]||r.categorie) + " " + reeksNaam(r)}),
+          el("small",{text:(r.dag_uur || "speelmoment volgt") + " · P" + r.klassement_min + "–P" + r.klassement_max})))));
+    }catch(e){ box.textContent = ""; box.appendChild(el("p",{class:"notice","data-kind":"err",text:"Reeksen laden lukte niet: " + e.message})); }
+  }
+  $("formInd").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = $("indFout"); f.hidden = true;
+    const toon = (msg, veld) => { f.textContent = msg; f.hidden = false; if(veld) veld.focus(); };
+    if(!indVeld || indVeld.modus!=="lid") return toon("Kies je naam uit de ledenlijst.", indVeld && indVeld.input);
+    const reeksen = [...document.querySelectorAll("input[name=indReeks]:checked")].map(x => x.value);
+    const email = $("indEmail").value.trim();
+    if(!reeksen.length) return toon("Kies minstens één reeks.", document.querySelector("input[name=indReeks]"));
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toon("Vul een geldig e-mailadres in.", $("indEmail"));
+    const tekst = id => { const r = periode.reeksen.find(x => x.reeks===id); return r ? (CAT_NAAM[r.categorie]||r.categorie) + " " + reeksNaam(r) : id; };
+    const klaar = r => {
+      $("indRef").textContent = r.referentie;
+      const sum = $("indSamenvatting"); sum.textContent = "";
+      [["Interclub", periode.seizoen + " " + periode.jaar + " · individueel"], ["Speler", r.naam + (r.klassement ? " (" + r.klassement + ")" : "")],
+       ["Reeksen", (r.reeksen||[]).map(tekst).join(", ")], ["Betaling", "Geen. Individueel inschrijven is gratis."]]
+        .forEach(([k,v]) => { sum.appendChild(el("dt",{text:k})); sum.appendChild(el("dd",{text:v})); });
+      $("formInd").hidden = true; $("stapRoute").hidden = true; $("klaarInd").hidden = false; window.scrollTo({top:0, behavior:"smooth"});
+    };
+    if(SIM) return klaar({referentie:"PIC" + String(periode.jaar).slice(-2) + periode.seizoen[0] + "-IND-XX", naam:indVeld.naam, klassement:indVeld.klassement, reeksen:reeksen});
+    const knop = $("indVerzend"); knop.disabled = true; knop.textContent = "Bezig met verzenden…";
+    try{
+      const r = await rpc("inschrijving_individueel", {p_periode_id: periode.id, p_speler_id: indVeld.speler_id, p_email: email,
+        p_gsm: $("indGsm").value.trim() || null, p_reeksen: reeksen, p_toestemming: $("indToestemming").checked,
+        p_opmerking: $("indOpmerking").value.trim() || null, p_website: $("indWebsite").value});
+      klaar(r);
+    }catch(err){ toon(err.name==="AbortError" ? "De server antwoordt niet. Probeer opnieuw." : "Inschrijven lukte niet: " + err.message); }
+    finally{ knop.disabled = false; knop.textContent = "Individueel inschrijven"; }
+  });
 
   /* ---------- Verzenden ---------- */
   function fout(msg, veld){
@@ -444,6 +599,8 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
 
     if(!kap || kap.naam.length < 3) return fout("Zoek je naam in de ledenlijst of vul ze manueel in.", kapiteinVeld.input);
     if(kap.open) return fout("Kies je naam uit de lijst, of kies “manueel invullen” als je er niet in staat.", kapiteinVeld.input);
+    const g = grenzen(), actief = team.slice(0, g.teamMax);
+    if(speeltMee() && periode.spelers_min != null && kapiteinVeld.modus==="lid" && kapiteinVeld.ongeldig) return fout("Je bent niet speelgerechtigd in deze reeks (" + kapiteinVeld.ongeldig + "). Kies „Nee, enkel kapitein” of een andere reeks.", $("speeltNee"));
     const ongeldig = alleVelden().find(v => v.blokkeer && v.modus==="lid" && v.ongeldig);
     if(ongeldig) return fout(ongeldig.naam + " is niet speelgerechtigd in deze reeks (" + ongeldig.ongeldig + "). Kies een andere reeks of een andere speler.", ongeldig.input);
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fout("Vul een geldig e-mailadres in.", $("email"));
@@ -451,13 +608,13 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
     if(!reeks) return fout(gekozenCat ? "Kies een niveau." : "Kies een categorie en een niveau.", document.querySelector(gekozenCat ? "input[name=reeks]" : "input[name=categorie]"));
 
     const namen = [], ids = [];
-    for(const v of team){
+    for(const v of actief){
       const w = waarde(v);
       if(!w) continue;
       if(w.open) return fout("Kies " + v.input.value.trim() + " uit de lijst, of kies “manueel invullen”.", v.input);
       namen.push(w.naam); ids.push(w.speler_id);
     }
-    if(namen.length < MIN_TEAM){ const leeg = team.find(v => !waarde(v)); return fout("Vul minstens " + MIN_TEAM + " teamgenoten in.", leeg && leeg.input); }
+    if(namen.length < g.teamMin){ const leeg = actief.find(v => !waarde(v)); return fout("Vul minstens " + g.teamMin + " spelers in" + (speeltMee() ? " naast jezelf" : "") + ".", leeg && leeg.input); }
     const alle = [kap.speler_id, ...ids].filter(x => x != null);
     if(new Set(alle).size !== alle.length) return fout("Dezelfde speler staat er meer dan één keer in.");
 
@@ -475,19 +632,20 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
         bedrag_eur: periode.bedrag_eur != null ? periode.bedrag_eur : SIM_BEDRAG,
         bedrag_per: periode.bedrag_per || "ploeg",
         mollie_link: "#simulatie", voorbeeld: periode.bedrag_eur == null
-      }, reeks.value, namen.length + 1);
+      }, reeks.value, namen.length + (speeltMee() ? 1 : 0));
       return;
     }
     const knop = $("verzend"); knop.disabled = true; knop.textContent = "Bezig met verzenden…";
     try{
-      const res = await rpc("inschrijving_toevoegen_v2", {
+      const res = await rpc("inschrijving_toevoegen_v3", {
+        p_kapitein_speelt: speeltMee(),
         p_periode_id: periode.id, p_reeks: reeks.value,
         p_kapitein_naam: kap.naam, p_kapitein_speler_id: kap.speler_id,
         p_kapitein_email: email, p_kapitein_gsm: $("gsm").value.trim() || null, p_interclubleider: leider.value==="ja",
         p_teamgenoten: namen, p_teamgenoten_ids: ids,
         p_opmerking: $("opmerking").value.trim() || null, p_website: $("website").value
       });
-      toonKlaar(res, reeks.value, namen.length + 1);
+      toonKlaar(res, reeks.value, namen.length + (speeltMee() ? 1 : 0));
     }catch(err){
       fout(err.name==="AbortError" ? "De server antwoordt niet. Controleer je internetverbinding en probeer opnieuw." : "Verzenden lukte niet: " + err.message);
     }finally{ knop.disabled = false; knop.textContent = "Ploeg inschrijven"; }
@@ -499,7 +657,7 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
     [["Interclub", periode.seizoen + " " + periode.jaar],
      ["Reeks", (CAT_NAAM[r.categorie]||r.categorie) + " " + reeksNaam(r) + " (" + r.punten_min + "–" + r.punten_max + " ptn)"],
      ["Speelmoment", r.dag_uur || "volgt"],
-     ["Kapitein", res.kapitein_naam + (res.kapitein_speelgerechtigd===false ? " (niet speelgerechtigd in deze reeks, ter info)" : "")],
+     ["Kapitein", res.kapitein_naam + (res.kapitein_speelt===false ? " (speelt niet mee)" : res.kapitein_speelgerechtigd===false ? " (niet speelgerechtigd in deze reeks, ter info)" : "")],
      ["Spelers", String(spelers)]].forEach(([k,v]) => { sum.appendChild(el("dt",{text:k})); sum.appendChild(el("dd",{text:v})); });
     const bedrag = res.bedrag_eur == null ? null : (res.bedrag_per==="speler" ? res.bedrag_eur * spelers : res.bedrag_eur);
     if(bedrag > 0){
@@ -510,7 +668,7 @@ button.sim-ok,a.btn.pay,button.btn.pay{color:var(--surface)}
       laatste = {res:res, spelers:spelers, reeks:r};
       $("betaal").hidden = false; $("geenBetaling").hidden = true;
     } else { $("betaal").hidden = true; $("geenBetaling").hidden = false; }
-    $("form").hidden = true; $("klaar").hidden = false; window.scrollTo({top:0, behavior:"smooth"});
+    $("form").hidden = true; $("stapRoute").hidden = true; $("klaar").hidden = false; window.scrollTo({top:0, behavior:"smooth"});
   }
 
   /* ---------- Betaling via Mollie (Edge Function mollie-betaling) ---------- */
